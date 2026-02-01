@@ -1,0 +1,1477 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مسابقة علم البيانات التفاعلية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Tajawal', sans-serif;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    
+    @keyframes celebrate {
+      0% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.1) rotate(-5deg); }
+      50% { transform: scale(1.2) rotate(5deg); }
+      75% { transform: scale(1.1) rotate(-5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    
+    @keyframes confetti-fall {
+      0% { transform: translateY(-100%) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+    
+    .float-animation { animation: float 3s ease-in-out infinite; }
+    .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    .shake { animation: shake 0.5s ease-in-out; }
+    .celebrate { animation: celebrate 0.6s ease-in-out; }
+    
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      animation: confetti-fall 3s linear forwards;
+    }
+    
+    .game-card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    
+    .game-card:hover {
+      transform: translateY(-8px) scale(1.02);
+    }
+    
+    .option-btn {
+      transition: all 0.2s ease;
+    }
+    
+    .option-btn:hover:not(:disabled) {
+      transform: scale(1.02);
+    }
+    
+    .progress-bar {
+      transition: width 0.5s ease;
+    }
+    
+    .drag-item {
+      cursor: grab;
+      transition: all 0.2s ease;
+    }
+    
+    .drag-item:active {
+      cursor: grabbing;
+    }
+    
+    .drop-zone {
+      transition: all 0.3s ease;
+      min-height: 60px;
+    }
+    
+    .drop-zone.drag-over {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: #6366f1;
+    }
+    
+    .flip-card {
+      perspective: 1000px;
+    }
+    
+    .flip-card-inner {
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+    
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    
+    .flip-card-front, .flip-card-back {
+      backface-visibility: hidden;
+    }
+    
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 text-white overflow-auto">
+  <div id="app" class="w-full min-h-full"><!-- شاشة البداية -->
+   <div id="welcome-screen" class="min-h-full flex flex-col items-center justify-center p-6">
+    <div class="text-center max-w-2xl">
+     <div class="text-8xl mb-6 float-animation">
+      🎮
+     </div>
+     <h1 id="main-title" class="text-4xl md:text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-pink-400">مسابقة علم البيانات</h1>
+     <p id="welcome-msg" class="text-xl text-purple-200 mb-8">اختبر معلوماتك وطور مهارات التفكير العليا!</p>
+     <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 mb-6"><label class="block text-right mb-2 text-purple-200">أدخل اسمك:</label> <input type="text" id="player-name-input" class="w-full px-4 py-3 rounded-xl bg-white/20 border border-purple-400 text-white placeholder-purple-300 focus:outline-none focus:ring-2 focus:ring-cyan-400" placeholder="اسم اللاعب">
+     </div><button onclick="startGame()" class="px-8 py-4 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-xl text-xl font-bold hover:from-cyan-400 hover:to-purple-500 transition-all pulse-glow"> 🚀 ابدأ المغامرة </button>
+     <div id="leaderboard-preview" class="mt-8 bg-white/10 backdrop-blur-lg rounded-2xl p-4">
+      <h3 class="text-lg font-bold mb-3">🏆 أفضل اللاعبين</h3>
+      <div id="top-players" class="space-y-2"></div>
+     </div>
+    </div>
+   </div><!-- القائمة الرئيسية -->
+   <div id="main-menu" class="hidden min-h-full p-6">
+    <div class="max-w-6xl mx-auto"><!-- شريط المعلومات -->
+     <div class="flex flex-wrap justify-between items-center mb-8 bg-white/10 backdrop-blur-lg rounded-2xl p-4">
+      <div class="flex items-center gap-4">
+       <div class="w-12 h-12 bg-gradient-to-br from-cyan-400 to-purple-500 rounded-full flex items-center justify-center text-2xl">
+        👤
+       </div>
+       <div>
+        <p class="text-sm text-purple-300">اللاعب</p>
+        <p id="player-name-display" class="font-bold text-lg"></p>
+       </div>
+      </div>
+      <div class="flex gap-6 mt-4 md:mt-0">
+       <div class="text-center">
+        <p class="text-sm text-purple-300">النقاط</p>
+        <p id="total-score" class="text-2xl font-bold text-cyan-400">0</p>
+       </div>
+       <div class="text-center">
+        <p class="text-sm text-purple-300">المستوى</p>
+        <p id="current-level" class="text-2xl font-bold text-pink-400">1</p>
+       </div>
+       <div class="text-center">
+        <p class="text-sm text-purple-300">الإنجازات</p>
+        <p id="achievements-count" class="text-2xl font-bold text-yellow-400">0</p>
+       </div>
+      </div>
+     </div>
+     <h2 class="text-3xl font-bold text-center mb-8">🎯 اختر التحدي</h2><!-- شبكة الألعاب -->
+     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"><!-- لعبة 1: تحدي المفاهيم -->
+      <div onclick="openGame('concepts')" class="game-card bg-gradient-to-br from-blue-600/80 to-blue-800/80 backdrop-blur-lg rounded-2xl p-6 border border-blue-400/30">
+       <div class="text-5xl mb-4">
+        🧠
+       </div>
+       <h3 class="text-xl font-bold mb-2">تحدي المفاهيم</h3>
+       <p class="text-blue-200 text-sm mb-4">اختبر فهمك للبيانات والمعلومات والمعرفة</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-blue-500/50 px-3 py-1 rounded-full">تحليل وتقييم</span> <span class="text-yellow-400">⭐ 100 نقطة</span>
+       </div>
+      </div><!-- لعبة 2: فرز وتصنيف -->
+      <div onclick="openGame('sorting')" class="game-card bg-gradient-to-br from-green-600/80 to-green-800/80 backdrop-blur-lg rounded-2xl p-6 border border-green-400/30">
+       <div class="text-5xl mb-4">
+        📊
+       </div>
+       <h3 class="text-xl font-bold mb-2"> تصنيف و فرز </h3>
+       <p class="text-green-200 text-sm mb-4">صنّف العناصر إلى بيانات  أو معلومات أو معرفة</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-green-500/50 px-3 py-1 rounded-full">تطبيق وتحليل</span> <span class="text-yellow-400">⭐ 150 نقطة</span>
+       </div>
+      </div><!-- لعبة 3: أنواع البيانات -->
+      <div onclick="openGame('types')" class="game-card bg-gradient-to-br from-purple-600/80 to-purple-800/80 backdrop-blur-lg rounded-2xl p-6 border border-purple-400/30">
+       <div class="text-5xl mb-4">
+        🎨
+       </div>
+       <h3 class="text-xl font-bold mb-2">أنواع البيانات</h3>
+       <p class="text-purple-200 text-sm mb-4">تعرف على أنواع البيانات المختلفة</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-purple-500/50 px-3 py-1 rounded-full">فهم وتطبيق</span> <span class="text-yellow-400">⭐ 120 نقطة</span>
+       </div>
+      </div><!-- لعبة 4: الترميز -->
+      <div onclick="openGame('encoding')" class="game-card bg-gradient-to-br from-orange-600/80 to-orange-800/80 backdrop-blur-lg rounded-2xl p-6 border border-orange-400/30">
+       <div class="text-5xl mb-4">
+        🔐
+       </div>
+       <h3 class="text-xl font-bold mb-2">عالم الترميز</h3>
+       <p class="text-orange-200 text-sm mb-4">اكتشف رموز المطارات والعملات والباركود</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-orange-500/50 px-3 py-1 rounded-full">تذكر وفهم</span> <span class="text-yellow-400">⭐ 130 نقطة</span>
+       </div>
+      </div><!-- لعبة 5: التفكير الناقد -->
+      <div onclick="openGame('critical')" class="game-card bg-gradient-to-br from-red-600/80 to-red-800/80 backdrop-blur-lg rounded-2xl p-6 border border-red-400/30">
+       <div class="text-5xl mb-4">
+        🔍
+       </div>
+       <h3 class="text-xl font-bold mb-2">التفكير الناقد</h3>
+       <p class="text-red-200 text-sm mb-4">حلل سيناريوهات واتخذ قرارات</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-red-500/50 px-3 py-1 rounded-full">تقييم وإبداع</span> <span class="text-yellow-400">⭐ 200 نقطة</span>
+       </div>
+      </div><!-- لعبة 6: البيانات الثابتة والمتغيرة -->
+      <div onclick="openGame('dynamic')" class="game-card bg-gradient-to-br from-cyan-600/80 to-cyan-800/80 backdrop-blur-lg rounded-2xl p-6 border border-cyan-400/30">
+       <div class="text-5xl mb-4">
+        🔄
+       </div>
+       <h3 class="text-xl font-bold mb-2">ثابت أم متغير؟</h3>
+       <p class="text-cyan-200 text-sm mb-4">ميّز بين البيانات الثابتة والديناميكية</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-cyan-500/50 px-3 py-1 rounded-full">تحليل ومقارنة</span> <span class="text-yellow-400">⭐ 140 نقطة</span>
+       </div>
+      </div><!-- لعبة 7: جمع البيانات -->
+      <div onclick="openGame('collection')" class="game-card bg-gradient-to-br from-teal-600/80 to-teal-800/80 backdrop-blur-lg rounded-2xl p-6 border border-teal-400/30">
+       <div class="text-5xl mb-4">
+        📥
+       </div>
+       <h3 class="text-xl font-bold mb-2">جمع البيانات</h3>
+       <p class="text-teal-200 text-sm mb-4">تعرف على مصادر وطرق جمع البيانات</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-teal-500/50 px-3 py-1 rounded-full">فهم وتطبيق</span> <span class="text-yellow-400">⭐ 130 نقطة</span>
+       </div>
+      </div><!-- لعبة 8: التحقق من صحة البيانات -->
+      <div onclick="openGame('validation')" class="game-card bg-gradient-to-br from-amber-600/80 to-amber-800/80 backdrop-blur-lg rounded-2xl p-6 border border-amber-400/30">
+       <div class="text-5xl mb-4">
+        ✅
+       </div>
+       <h3 class="text-xl font-bold mb-2">التحقق من الصحة</h3>
+       <p class="text-amber-200 text-sm mb-4">تطبيق قواعد التحقق من البيانات</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-amber-500/50 px-3 py-1 rounded-full">تطبيق وتحليل</span> <span class="text-yellow-400">⭐ 160 نقطة</span>
+       </div>
+      </div><!-- لعبة 9: التنبؤ والمخططات -->
+      <div onclick="openGame('forecasting')" class="game-card bg-gradient-to-br from-emerald-600/80 to-emerald-800/80 backdrop-blur-lg rounded-2xl p-6 border border-emerald-400/30">
+       <div class="text-5xl mb-4">
+        📈
+       </div>
+       <h3 class="text-xl font-bold mb-2">التنبؤ والتحليل</h3>
+       <p class="text-emerald-200 text-sm mb-4">تحليل البيانات والتنبؤ بالمستقبل</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-emerald-500/50 px-3 py-1 rounded-full">تقييم وتحليل</span> <span class="text-yellow-400">⭐ 180 نقطة</span>
+       </div>
+      </div><!-- لعبة 10: التشفير -->
+      <div onclick="openGame('encryption')" class="game-card bg-gradient-to-br from-violet-600/80 to-violet-800/80 backdrop-blur-lg rounded-2xl p-6 border border-violet-400/30">
+       <div class="text-5xl mb-4">
+        🔐
+       </div>
+       <h3 class="text-xl font-bold mb-2">أمن البيانات</h3>
+       <p class="text-violet-200 text-sm mb-4">اكتشف عالم التشفير وحماية البيانات</p>
+       <div class="flex justify-between items-center"><span class="text-xs bg-violet-500/50 px-3 py-1 rounded-full">فهم وتقييم</span> <span class="text-yellow-400">⭐ 170 نقطة</span>
+       </div>
+      </div>
+     </div><!-- زر الرجوع -->
+     <div class="text-center mt-8"><button onclick="showWelcome()" class="px-6 py-3 bg-white/20 rounded-xl hover:bg-white/30 transition-all"> 🏠 الصفحة الرئيسية </button>
+     </div>
+    </div>
+   </div><!-- شاشة اللعبة -->
+   <div id="game-screen" class="hidden min-h-full p-6">
+    <div class="max-w-4xl mx-auto"><!-- رأس اللعبة -->
+     <div class="flex justify-between items-center mb-6"><button onclick="backToMenu()" class="px-4 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition-all"> ← رجوع </button>
+      <div class="flex gap-4">
+       <div class="bg-white/20 px-4 py-2 rounded-xl"><span class="text-purple-300">السؤال:</span> <span id="question-number" class="font-bold">1/5</span>
+       </div>
+       <div class="bg-white/20 px-4 py-2 rounded-xl"><span class="text-purple-300">النقاط:</span> <span id="game-score" class="font-bold text-cyan-400">0</span>
+       </div>
+      </div>
+     </div><!-- شريط التقدم -->
+     <div class="w-full bg-white/20 rounded-full h-3 mb-6">
+      <div id="progress-bar" class="progress-bar bg-gradient-to-r from-cyan-500 to-purple-500 h-3 rounded-full" style="width: 0%"></div>
+     </div><!-- محتوى اللعبة -->
+     <div id="game-content" class="bg-white/10 backdrop-blur-lg rounded-2xl p-8"><!-- يتم تحميل محتوى اللعبة ديناميكياً -->
+     </div>
+    </div>
+   </div><!-- شاشة النتيجة -->
+   <div id="result-screen" class="hidden min-h-full flex items-center justify-center p-6">
+    <div class="text-center max-w-lg bg-white/10 backdrop-blur-lg rounded-2xl p-8">
+     <div id="result-emoji" class="text-8xl mb-4">
+      🎉
+     </div>
+     <h2 id="result-title" class="text-3xl font-bold mb-4">أحسنت!</h2>
+     <p id="result-message" class="text-xl text-purple-200 mb-6"></p>
+     <div class="bg-white/10 rounded-xl p-4 mb-6">
+      <div class="grid grid-cols-2 gap-4">
+       <div>
+        <p class="text-sm text-purple-300">النقاط المكتسبة</p>
+        <p id="earned-points" class="text-3xl font-bold text-cyan-400">0</p>
+       </div>
+       <div>
+        <p class="text-sm text-purple-300">الإجابات الصحيحة</p>
+        <p id="correct-answers" class="text-3xl font-bold text-green-400">0/5</p>
+       </div>
+      </div>
+     </div>
+     <div id="achievement-unlocked" class="hidden bg-yellow-500/20 border border-yellow-400 rounded-xl p-4 mb-6">
+      <p class="text-yellow-400 font-bold">🏆 إنجاز جديد!</p>
+      <p id="achievement-name" class="text-lg"></p>
+     </div>
+     <div class="flex gap-4 justify-center"><button onclick="backToMenu()" class="px-6 py-3 bg-white/20 rounded-xl hover:bg-white/30 transition-all"> 📋 القائمة الرئيسية </button> <button onclick="retryGame()" class="px-6 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-xl hover:from-cyan-400 hover:to-purple-500 transition-all"> 🔄 حاول مرة أخرى </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // التكوين الافتراضي
+    const defaultConfig = {
+      main_title: 'مسابقة علم البيانات',
+      welcome_message: 'اختبر معلوماتك وطور مهارات التفكير العليا!',
+      primary_color: '#6366f1',
+      secondary_color: '#8b5cf6',
+      accent_color: '#06b6d4',
+      text_color: '#ffffff',
+      background_color: '#1e1b4b'
+    };
+    
+    let config = { ...defaultConfig };
+    let currentPlayer = null;
+    let allPlayers = [];
+    let currentGame = null;
+    let gameState = {
+      currentQuestion: 0,
+      score: 0,
+      correctAnswers: 0,
+      totalQuestions: 5
+    };
+    
+    // بيانات الألعاب
+    const gamesData = {
+      concepts: {
+        title: 'تحدي المفاهيم',
+        maxScore: 100,
+        questions: [
+          {
+            type: 'mcq',
+            question: 'ما هو الفرق الأساسي بين البيانات والمعلومات؟',
+            options: [
+              'البيانات معالجة والمعلومات غير معالجة',
+              'البيانات غير معالجة والمعلومات معالجة وذات معنى',
+              'لا يوجد فرق بينهما',
+              'البيانات للحاسب والمعلومات للإنسان فقط'
+            ],
+            correct: 1,
+            explanation: 'البيانات هي حقائق خام غير معالجة، بينما المعلومات هي بيانات تمت معالجتها لتصبح ذات معنى ومفيدة.'
+          },
+          {
+            type: 'mcq',
+            question: 'علم البيانات يجمع بين عدة مجالات، أي من التالي ليس منها؟',
+            options: [
+              'علوم الحاسب',
+              'الإحصاء',
+              'الأدب العربي',
+              'الرياضيات'
+            ],
+            correct: 2,
+            explanation: 'علم البيانات يجمع بين علوم الحاسب والإحصاء والرياضيات، وليس الأدب.'
+          },
+          {
+            type: 'mcq',
+            question: 'ماذا ينتج عن فهم المعلومات واستنتاجها؟',
+            options: [
+              'بيانات جديدة',
+              'معلومات إضافية',
+              'معرفة تساعد في اتخاذ القرارات',
+              'أرقام وإحصائيات'
+            ],
+            correct: 2,
+            explanation: 'المعرفة تنتج من المعلومات , وتؤدي إلى استنتاجات وقرارات مختلفة.'
+          },
+          {
+            type: 'mcq',
+            question: 'أي من التالي يصف البيانات بشكل صحيح؟',
+            options: [
+              'منتج نهائي جاهز للاستخدام',
+              'مادة أولية غير معالجة',
+              'نتيجة تحليل معقد',
+              'قرارات مبنية على حقائق'
+            ],
+            correct: 1,
+            explanation: 'البيانات هي المادة الأولية والخام التي لم تتم معالجتها بعد.'
+          },
+          {
+            type: 'mcq',
+            question: 'لماذا تختلف المعرفة الناتجة باختلاف محلل البيانات؟',
+            options: [
+              'لأن البيانات تتغير',
+              'لأن كل محلل له خبرته وطريقة تفسيره',
+              'لأن المعلومات غير دقيقة',
+              'لأن الحاسب يخطئ أحياناً'
+            ],
+            correct: 1,
+            explanation: 'المعرفة تختلف باختلاف الباحث لأن كل شخص له خبرته وطريقته في التفسير والاستنتاج.'
+          }
+        ]
+      },
+      
+      sorting: {
+        title: 'فرز وتصنيف',
+        maxScore: 150,
+        questions: [
+          {
+            type: 'classify',
+            question: 'صنّف العناصر التالية إلى فئاتها الصحيحة:',
+            items: [
+              { text: 'رقم 42', category: 'data' },
+              { text: 'درجة الحرارة 25°م', category: 'information' },
+              { text: 'قرار شراء المظلة لأن الجو سيمطر', category: 'knowledge' },
+              { text: 'كلمة "سيارة"', category: 'data' },
+              { text: 'معدل الطالب 95% وهو متفوق', category: 'information' }
+            ],
+            categories: [
+              { id: 'data', name: 'بيانات', color: 'blue' },
+              { id: 'information', name: 'معلومات', color: 'green' },
+              { id: 'knowledge', name: 'معرفة', color: 'purple' }
+            ]
+          }
+        ]
+      },
+      
+      types: {
+        title: 'أنواع البيانات',
+        maxScore: 120,
+        questions: [
+          {
+            type: 'mcq',
+            question: 'أي من التالي يُعد نوعاً من أنواع البيانات؟',
+            options: [
+              'الأفكار والأحلام',
+              'النصوص والأرقام والصور',
+              'المشاعر والعواطف',
+              'الذكريات فقط'
+            ],
+            correct: 1,
+            explanation: 'أنواع البيانات تشمل: الأرقام، النصوص، الرموز، الصور، مقاطع الفيديو، والملفات الصوتية.'
+          },
+          {
+            type: 'mcq',
+            question: 'ملف MP3 يحتوي على أغنية، ما نوع البيانات؟',
+            options: [
+              'بيانات نصية',
+              'بيانات رقمية',
+              'بيانات صوتية',
+              'بيانات مرئية'
+            ],
+            correct: 2,
+            explanation: 'ملفات الصوت مثل MP3 تُعد من البيانات الصوتية.'
+          },
+          {
+            type: 'mcq',
+            question: 'صورة لغروب الشمس، ما نوع هذه البيانات؟',
+            options: [
+              'بيانات نصية',
+              'بيانات صورية',
+              'بيانات صوتية',
+              'بيانات رمزية'
+            ],
+            correct: 1,
+            explanation: 'الصور تُعد من أنواع البيانات الصورية أو المرئية.'
+          },
+          {
+            type: 'mcq',
+            question: 'الرقم السري للبطاقة البنكية، ما نوع هذه البيانات؟',
+            options: [
+              'بيانات نصية',
+              'بيانات رقمية',
+              'بيانات صوتية',
+              'بيانات مرئية'
+            ],
+            correct: 1,
+            explanation: 'الأرقام تُعد من البيانات الرقمية.'
+          },
+          {
+            type: 'mcq',
+            question: 'رمز @ في البريد الإلكتروني، ما نوع هذه البيانات؟',
+            options: [
+              'بيانات نصية',
+              'بيانات رقمية',
+              'بيانات رمزية',
+              'بيانات صوتية'
+            ],
+            correct: 2,
+            explanation: 'الرموز مثل @ و # و $ تُعد من البيانات الرمزية.'
+          }
+        ]
+      },
+      
+      encoding: {
+        title: 'عالم الترميز',
+        maxScore: 130,
+        questions: [
+          {
+            type: 'mcq',
+            question: 'ما هو رمز مطار الملك خالد الدولي بالرياض؟',
+            options: [
+              'JED',
+              'RUH',
+              'DMM',
+              'MED'
+            ],
+            correct: 1,
+            explanation: 'RUH هو رمز مطار الملك خالد الدولي بالرياض (IATA code).'
+          },
+          {
+            type: 'mcq',
+            question: 'ما هو الغرض الرئيسي من الباركود؟',
+            options: [
+              'تزيين المنتجات',
+              'تعريف المنتجات وتتبعها',
+              'حماية المنتجات من السرقة فقط',
+              'تحديد تاريخ الصلاحية'
+            ],
+            correct: 1,
+            explanation: 'الباركود يُستخدم لتعريف المنتجات وتتبعها في أنظمة المخزون والمبيعات.'
+          },
+          {
+            type: 'mcq',
+            question: 'رمز QR يختلف عن الباركود التقليدي بأنه:',
+            options: [
+              'أصغر حجماً فقط',
+              'يحمل معلومات أكثر ويُقرأ من أي اتجاه',
+              'أرخص في الطباعة',
+              'لا يحتاج لماسح ضوئي'
+            ],
+            correct: 1,
+            explanation: 'رمز QR ثنائي الأبعاد ويمكنه تخزين معلومات أكثر ويُقرأ من أي اتجاه.'
+          },
+          {
+            type: 'mcq',
+            question: 'رمز العملة SAR يشير إلى:',
+            options: [
+              'الدولار الأمريكي',
+              'الريال السعودي',
+              'اليورو الأوروبي',
+              'الجنيه الإسترليني'
+            ],
+            correct: 1,
+            explanation: 'SAR هو رمز الريال السعودي حسب معيار ISO 4217.'
+          },
+          {
+            type: 'mcq',
+            question: 'من مزايا ترميز البيانات:',
+            options: [
+              'زيادة حجم البيانات',
+              'تعقيد عملية المعالجة',
+              'توحيد المعايير وتسهيل التبادل',
+              'إبطاء عملية البحث'
+            ],
+            correct: 2,
+            explanation: 'ترميز البيانات يوحد المعايير ويسهل تبادل البيانات بين الأنظمة المختلفة.'
+          }
+        ]
+      },
+      
+      critical: {
+        title: 'التفكير الناقد',
+        maxScore: 200,
+        questions: [
+          {
+            type: 'scenario',
+            question: 'سيناريو: لديك جدول يحتوي على أسماء 1000 طالب ودرجاتهم في 5 مواد. ما الخطوة الأولى لتحويل هذه البيانات إلى معلومات مفيدة؟',
+            options: [
+              'حذف البيانات غير المهمة',
+              'حساب المعدلات وتصنيف مستويات الأداء',
+              'طباعة الجدول كما هو',
+              'إرسال البيانات للطلاب'
+            ],
+            correct: 1,
+            explanation: 'معالجة البيانات بحساب المعدلات وتصنيف الأداء تُولها لمعلومات ذات معنى.'
+          },
+          {
+            type: 'scenario',
+            question: 'سيناريو: متجر يجمع بيانات مبيعاته اليومية. كيف يمكن تحويل هذه البيانات إلى معرفة تساعد في اتخاذ قرارات؟',
+            options: [
+              'تخزين البيانات فقط دون تحليل',
+              'تحليل الأنماط لتوقع المنتجات الأكثر طلباً',
+              'حذف البيانات القديمة',
+              'مشاركة البيانات مع المنافسين'
+            ],
+            correct: 1,
+            explanation: 'تحليل أنماط المبيعات يولد معرفة تساعد في التنبؤ واتخاذ قرارات المخزون.'
+          },
+          {
+            type: 'scenario',
+            question: 'سيناريو: محللان درسا نفس بيانات حوادث المرور وخرجا بتوصيات مختلفة. لماذا؟',
+            options: [
+              'البيانات كانت خاطئة',
+              'أحدهما لم يقرأ البيانات',
+              'كل محلل له منظوره وخبرته في التفسير',
+              'المعلومات تغيرت بين التحليلين'
+            ],
+            correct: 2,
+            explanation: 'المعرفة تختلف باختلاف المحلل لأن كل شخص له خبرته وطريقة تفسيره.'
+          },
+          {
+            type: 'scenario',
+            question: 'سيناريو: شركة تريد معرفة رأي العملاء. أي نوع من البيانات يجب جمعه؟',
+            options: [
+              'بيانات ثابتة فقط',
+              'تعليقات وتقييمات (نصوص وأرقام)',
+              'صور المنتجات',
+              'عناوين العملاء'
+            ],
+            correct: 1,
+            explanation: 'التعليقات والتقييمات (نصوص وأرقام) هي الأنسب لمعرفة آراء العملاء.'
+          },
+          {
+            type: 'scenario',
+            question: 'سيناريو: مستشفى يحتاج لتتبع مخزون الأدوية. هل البيانات ثابتة أم متغيرة؟',
+            options: [
+              'ثابتة - لأن الأدوية لا تتغير',
+              'متغيرة - لأن المخزون يتغير باستمرار',
+              'لا يهم نوع البيانات',
+              'ثابتة في النهار ومتغيرة في الليل'
+            ],
+            correct: 1,
+            explanation: 'مخزون الأدوية بيانات متغيرة (ديناميكية) لأنها تتغير باستمرار مع الاستخدام والتوريد.'
+          }
+        ]
+      },
+      
+      dynamic: {
+        title: 'ثابت أم متغير؟',
+        maxScore: 140,
+        questions: [
+          {
+            type: 'mcq',
+            question: 'تاريخ ميلادك، هل هو بيانات ثابتة أم متغيرة؟',
+            options: [
+              'متغيرة - لأن العمر يتغير',
+              'ثابتة - لأن تاريخ الميلاد لا يتغير',
+              'كلاهما معاً',
+              'لا يُعد بيانات'
+            ],
+            correct: 1,
+            explanation: 'تاريخ الميلاد بيانات ثابتة لأنه لا يتغير أبداً بعد تسجيله.'
+          },
+          {
+            type: 'mcq',
+            question: 'سعر سهم في البورصة، هل هو بيانات ثابتة أم متغيرة؟',
+            options: [
+              'ثابتة',
+              'متغيرة (ديناميكية)',
+              'لا يُعد بيانات',
+              'ثابتة في عطلة نهاية الأسبوع فقط'
+            ],
+            correct: 1,
+            explanation: 'أسعار الأسهم بيانات متغيرة لأنها تتغير باستمرار طوال فترة التداول.'
+          },
+          {
+            type: 'mcq',
+            question: 'رقم هويتك الوطنية، هل هو بيانات ثابتة أم متغيرة؟',
+            options: [
+              'متغيرة',
+              'ثابتة',
+              'يتغير كل سنة',
+              'يتغير مع تجديد الهوية'
+            ],
+            correct: 1,
+            explanation: 'رقم الهوية بيانات ثابتة لأنه يُمنح مرة واحدة ولا يتغير.'
+          },
+          {
+            type: 'mcq',
+            question: 'عدد متابعيك في وسائل التواصل، هل هو بيانات ثابتة أم متغيرة؟',
+            options: [
+              'ثابتة',
+              'متغيرة (ديناميكية)',
+              'ثابتة إذا لم تنشر محتوى',
+              'لا يُعد بيانات'
+            ],
+            correct: 1,
+            explanation: 'عدد المتابعين بيانات متغيرة لأنه يتغير باستمرار مع المتابعة وإلغاء المتابعة.'
+          },
+          {
+            type: 'mcq',
+            question: 'اسم مدينتك التي وُلدت فيها، هل هو بيانات ثابتة أم متغيرة؟',
+            options: [
+              'متغيرة',
+              'ثابتة',
+              'تتغير إذا انتقلت لمدينة أخرى',
+              'تتغير مع تغير اسم المدينة'
+            ],
+            correct: 1,
+            explanation: 'مكان الولادة بيانات ثابتة لأنه حقيقة تاريخية لا تتغير.'
+          }
+        ]
+      },
+      
+      collection: {
+        title: 'جمع البيانات',
+        maxScore: 130,
+        questions: [
+          {
+            type: 'mcq',
+            question: 'ما هي عملية جمع البيانات؟',
+            options: [
+              'حذف البيانات القديمة',
+              'جمع الحقائق والأرقام المتعلقة بالمتغيرات وتحليلها',
+              'تخزين البيانات فقط',
+              'طباعة البيانات'
+            ],
+            correct: 1,
+            explanation: 'جمع البيانات هي عملية جمع الحقائق أو الأرقام أو الكلمات المتعلقة بالمتغيرات المستهدفة وتحليلها.'
+          },
+          {
+            type: 'mcq',
+            question: 'أي من التالي يُعد مصدر بيانات أولي (Primary)؟',
+            options: [
+              'كتاب منشور في مكتبة',
+              'استبيان قمت بإعداده وتوزيعه بنفسك',
+              'تقرير حكومي منشور سابقاً',
+              'مقال في مجلة علمية'
+            ],
+            correct: 1,
+            explanation: 'المصدر الأولي هو البيانات التي تم جمعها لأول مرة من قبل الباحث نفسه، مثل الاستبيان.'
+          },
+          {
+            type: 'mcq',
+            question: 'باحث استخدم بيانات من دراسة سابقة، ما نوع المصدر؟',
+            options: [
+              'مصدر أولي (Primary)',
+              'مصدر ثانوي (Secondary)',
+              'مصدر خاطئ',
+              'ليس مصدر بيانات'
+            ],
+            correct: 1,
+            explanation: 'المصدر الثانوي هو البيانات التي تم جمعها مسبقاً من مصادر أخرى واستخدامها لاحقاً.'
+          },
+          {
+            type: 'scenario',
+            question: 'طالب يريد دراسة آراء الطلاب في مدرسته، أي مصدر أفضل؟',
+            options: [
+              'قراءة بحث منشور عن طلاب مدارس أخرى',
+              'توزيع استبيان على طلاب مدرسته مباشرة',
+              'الاعتماد على رأيه الشخصي فقط',
+              'البحث في الإنترنت'
+            ],
+            correct: 1,
+            explanation: 'جمع البيانات مباشرة من طلاب المدرسة (مصدر أولي) أفضل وأدق لهذه الدراسة.'
+          },
+          {
+            type: 'mcq',
+            question: 'من فوائد استخدام المصادر الثانوية:',
+            options: [
+              'أكثر دقة دائماً',
+              'توفر الوقت والجهد في جمع البيانات',
+              'تناسب جميع الأبحاث دون استثناء',
+              'لا تحتاج للتحقق من صحتها'
+            ],
+            correct: 1,
+            explanation: 'المصادر الثانوية توفر الوقت والجهد لكن يجب التحقق من دقتها ومناسبتها.'
+          }
+        ]
+      },
+      
+      validation: {
+        title: 'التحقق من صحة البيانات',
+        maxScore: 160,
+        questions: [
+          {
+            type: 'mcq',
+            question: 'ما الهدف الرئيسي من التحقق من صحة إدخال البيانات؟',
+            options: [
+              'إبطاء عملية الإدخال',
+              'ضمان دقة وجودة البيانات ومنع الأخطاء',
+              'تعقيد النظام',
+              'زيادة حجم البيانات'
+            ],
+            correct: 1,
+            explanation: 'التحقق من صحة البيانات يهدف إلى ضمان الدقة والجودة ومنع إدخال القيم الخاطئة.'
+          },
+          {
+            type: 'scenario',
+            question: 'حقل "العمر" يجب أن يكون بين 18 و 65، أي نوع تحقق؟',
+            options: [
+              'التحقق من البحث (Lookup)',
+              'التحقق من النطاق (Range)',
+              'التحقق من الطول (Length)',
+              'التحقق من التواجد (Presence)'
+            ],
+            correct: 1,
+            explanation: 'التحقق من النطاق (Range check) يتحقق أن القيمة تقع بين حد أدنى وحد أعلى.'
+          },
+          {
+            type: 'scenario',
+            question: 'حقل "الجنس" يجب اختياره من: ذكر/أنثى فقط، أي نوع تحقق؟',
+            options: [
+              'التحقق من البحث (Lookup)',
+              'التحقق من النطاق (Range)',
+              'التحقق من النوع (Type)',
+              'التحقق من الصيغة (Format)'
+            ],
+            correct: 0,
+            explanation: 'التحقق من البحث (Lookup) يستخدم قائمة قيم محددة مسبقاً للاختيار منها.'
+          },
+          {
+            type: 'scenario',
+            question: 'حقل "رقم الجوال" يجب أن يبدأ بـ 05 ويتكون من 10 أرقام، أي تحقق؟',
+            options: [
+              'التحقق من الطول (Length) والصيغة (Format)',
+              'التحقق من النطاق فقط',
+              'التحقق من التواجد فقط',
+              'التحقق من النوع فقط'
+            ],
+            correct: 0,
+            explanation: 'يحتاج لتحقق من الطول (10 أرقام) والصيغة (يبدأ بـ 05).'
+          },
+          {
+            type: 'scenario',
+            question: 'حقل "البريد الإلكتروني" لا يمكن تركه فارغاً، أي نوع تحقق؟',
+            options: [
+              'التحقق من الصيغة (Format)',
+              'التحقق من التواجد (Presence)',
+              'التحقق من النوع (Type)',
+              'التحقق من البحث (Lookup)'
+            ],
+            correct: 1,
+            explanation: 'التحقق من التواجد (Presence check) يمنع ترك الحقل فارغاً.'
+          },
+          {
+            type: 'mcq',
+            question: 'لماذا نستخدم Type Check (التحقق من النوع)؟',
+            options: [
+              'لتحديد طول البيانات',
+              'للتأكد من إدخال النوع الصحيح (رقم أو نص)',
+              'لمنع ترك الحقل فارغاً',
+              'لتحديد نطاق القيم'
+            ],
+            correct: 1,
+            explanation: 'التحقق من النوع يضمن إدخال نوع البيانات الصحيح (رقم – نص).'
+          }
+        ]
+      },
+      
+      forecasting: {
+        title: 'التنبؤ والمخططات',
+        maxScore: 180,
+        questions: [
+          {
+            type: 'mcq',
+            question: 'ما هو التنبؤ (Forecasting)؟',
+            options: [
+              'تسجيل البيانات الحالية',
+              'بناء توقعات مستقبلية بناءً على البيانات السابقة',
+              'حذف البيانات القديمة',
+              'طباعة التقارير'
+            ],
+            correct: 1,
+            explanation: 'التنبؤ هو عملية بناء توقعات مستقبلية بناءً على تحليل البيانات السابقة.'
+          },
+          {
+            type: 'mcq',
+            question: 'متى نستخدم المخطط الخطي (Line Chart)؟',
+            options: [
+              'لعرض المقارنات بين الفئات فقط',
+              'لعرض التغير بمرور الوقت والاتجاهات',
+              'لعرض البيانات النصية',
+              'لا يُستخدم في التنبؤ'
+            ],
+            correct: 1,
+            explanation: 'المخطط الخطي مناسب لعرض التغير بمرور الوقت وتحليل الاتجاهات.'
+          },
+          {
+            type: 'mcq',
+            question: 'متى نستخدم المخطط العمودي (Bar Chart)؟',
+            options: [
+              'لعرض التغير الزمني فقط',
+              'للمقارنة بين الفئات وتلخيص البيانات',
+              'لعرض العلاقات المعقدة',
+              'للبيانات الصوتية'
+            ],
+            correct: 1,
+            explanation: 'المخطط العمودي يُستخدم للمقارنات بين الفئات وتلخيص كميات كبيرة من البيانات.'
+          },
+          {
+            type: 'scenario',
+            question: 'شركة تريد تحليل مبيعاتها الشهرية لـ 12 شهراً، أي مخطط أنسب؟',
+            options: [
+              'مخطط دائري',
+              'مخطط خطي لعرض التغير الزمني',
+              'جدول نصي فقط',
+              'لا يحتاج لمخطط'
+            ],
+            correct: 1,
+            explanation: 'المخطط الخطي مثالي لعرض التغير بمرور الوقت (12 شهراً) وتحليل اتجاه المبيعات.'
+          },
+          {
+            type: 'scenario',
+            question: 'ما خطوات تحليل بيانات المبيعات للتنبؤ بالمستقبل؟',
+            options: [
+              'جمع البيانات فقط دون تحليل',
+              'تحديد البيانات، استخدام أدوات تقنية، تحديد الفترة، العرض بالرسم البياني، التحليل',
+              'طباعة البيانات وحفظها',
+              'إرسال البيانات للعملاء'
+            ],
+            correct: 1,
+            explanation: 'عملية التنبؤ تتطلب: تحديد البيانات، استخدام الأدوات، تحديد الفترة، العرض بالمخططات، ثم التحليل.'
+          },
+          {
+            type: 'mcq',
+            question: 'ما ميزة المخطط الخطي في التنبؤ؟',
+            options: [
+              'يعرض الصور والفيديو',
+              'يسهل تحليل الاتجاهات وملاحظة التغيرات عبر الزمن',
+              'يخزن البيانات تلقائياً',
+              'يحذف البيانات الخاطئة'
+            ],
+            correct: 1,
+            explanation: 'المخطط الخطي يسهل تحليل الاتجاهات وملاحظة التغيرات خلال فترة زمنية.'
+          }
+        ]
+      },
+      
+      encryption: {
+        title: 'التشفير وأمن البيانات',
+        maxScore: 170,
+        questions: [
+          {
+            type: 'mcq',
+            question: 'ما هو التشفير (Encryption)؟',
+            options: [
+              'حذف البيانات نهائياً',
+              'وسيلة لحماية البيانات من الأشخاص غير المصرح لهم',
+              'نسخ البيانات فقط',
+              'تخزين البيانات على السحابة'
+            ],
+            correct: 1,
+            explanation: 'التشفير هو وسيلة لحماية البيانات من اطلاع الأشخاص غير المصرح لهم باستخدام مفاتيح سرية.'
+          },
+          {
+            type: 'mcq',
+            question: 'أين يُستخدم التشفير؟',
+            options: [
+              'في الطباعة فقط',
+              'في حماية البيانات المخزنة والأجهزة والخوادم',
+              'في الرسم فقط',
+              'لا يُستخدم عملياً'
+            ],
+            correct: 1,
+            explanation: 'التشفير يُستخدم في حماية البيانات المخزنة والأجهزة المحمولة والخوادم.'
+          },
+          {
+            type: 'mcq',
+            question: 'ما هو التشفير المتماثل (Symmetric)؟',
+            options: [
+              'يستخدم مفتاحين مختلفين',
+              'يستخدم مفتاحاً واحداً للتشفير وفك التشفير',
+              'لا يستخدم مفاتيح',
+              'يعمل بدون إنترنت فقط'
+            ],
+            correct: 1,
+            explanation: 'التشفير المتماثل يستخدم مفتاحاً واحداً للتشفير وفك التشفير.'
+          },
+          {
+            type: 'scenario',
+            question: 'شركة تريد حماية رسائل البريد الإلكتروني، ما الحل؟',
+            options: [
+              'عدم إرسال رسائل',
+              'استخدام تشفير البريد الإلكتروني',
+              'كتابة الرسائل بخط صغير',
+              'إرسال الرسائل ليلاً فقط'
+            ],
+            correct: 1,
+            explanation: 'تشفير البريد الإلكتروني يحمي محتوى الرسائل من الوصول غير المصرح.'
+          },
+          {
+            type: 'mcq',
+            question: 'ماذا نسمي تشفير القرص الصلب بالكامل؟',
+            options: [
+              'تشفير الملفات فقط',
+              'Hard disk encryption (تشفير القرص الصلب)',
+              'تشفير الإنترنت',
+              'تشفير الطابعة'
+            ],
+            correct: 1,
+            explanation: 'تشفير القرص الصلب (Hard disk encryption) يحمي جميع البيانات المخزنة على القرص.'
+          },
+          {
+            type: 'scenario',
+            question: 'في التشفير المتماثل، من يجب أن يعرف المفتاح السري؟',
+            options: [
+              'أي شخص',
+              'المرسل والمستقبل فقط',
+              'المرسل فقط',
+              'لا أحد'
+            ],
+            correct: 1,
+            explanation: 'في التشفير المتماثل يجب أن يعرف المرسل والمستقبل المفتاح السري لفك التشفير.'
+          }
+        ]
+      }
+    };
+    
+    // معالج البيانات
+    const dataHandler = {
+      onDataChanged(data) {
+        allPlayers = data;
+        updateLeaderboard();
+        
+        if (currentPlayer && currentPlayer.__backendId) {
+          const updatedPlayer = data.find(p => p.__backendId === currentPlayer.__backendId);
+          if (updatedPlayer) {
+            currentPlayer = updatedPlayer;
+            updatePlayerDisplay();
+          }
+        }
+      }
+    };
+    
+    // تهيئة التطبيق
+    async function initApp() {
+      try {
+        await window.dataSdk.init(dataHandler);
+      } catch (e) {
+        console.error('Data SDK init error:', e);
+      }
+      
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (newConfig) => {
+            config = { ...defaultConfig, ...newConfig };
+            applyConfig();
+          },
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              {
+                get: () => cfg.primary_color || defaultConfig.primary_color,
+                set: (v) => { cfg.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+              },
+              {
+                get: () => cfg.accent_color || defaultConfig.accent_color,
+                set: (v) => { cfg.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ['main_title', cfg.main_title || defaultConfig.main_title],
+            ['welcome_message', cfg.welcome_message || defaultConfig.welcome_message]
+          ])
+        });
+      }
+      
+      applyConfig();
+    }
+    
+    function applyConfig() {
+      document.getElementById('main-title').textContent = config.main_title || defaultConfig.main_title;
+      document.getElementById('welcome-msg').textContent = config.welcome_message || defaultConfig.welcome_message;
+    }
+    
+    function updateLeaderboard() {
+      const topPlayers = [...allPlayers]
+        .sort((a, b) => (b.total_score || 0) - (a.total_score || 0))
+        .slice(0, 5);
+      
+      const container = document.getElementById('top-players');
+      if (topPlayers.length === 0) {
+        container.innerHTML = '<p class="text-purple-300 text-sm">لا يوجد لاعبين بعد. كن الأول!</p>';
+        return;
+      }
+      
+      container.innerHTML = topPlayers.map((p, i) => `
+        <div class="flex justify-between items-center bg-white/10 rounded-lg px-3 py-2">
+          <span>${['🥇', '🥈', '🥉', '4️⃣', '5️⃣'][i]} ${p.player_name}</span>
+          <span class="text-cyan-400">${p.total_score || 0}</span>
+        </div>
+      `).join('');
+    }
+    
+    function updatePlayerDisplay() {
+      if (!currentPlayer) return;
+      document.getElementById('player-name-display').textContent = currentPlayer.player_name;
+      document.getElementById('total-score').textContent = currentPlayer.total_score || 0;
+      document.getElementById('current-level').textContent = currentPlayer.current_level || 1;
+      
+      const achievements = currentPlayer.achievements ? currentPlayer.achievements.split(',').filter(a => a).length : 0;
+      document.getElementById('achievements-count').textContent = achievements;
+    }
+    
+    async function startGame() {
+      const nameInput = document.getElementById('player-name-input');
+      const playerName = nameInput.value.trim();
+      
+      if (!playerName) {
+        nameInput.classList.add('shake', 'border-red-500');
+        setTimeout(() => nameInput.classList.remove('shake', 'border-red-500'), 500);
+        return;
+      }
+      
+      // التحقق من وجود اللاعب
+      const existingPlayer = allPlayers.find(p => p.player_name === playerName);
+      
+      if (existingPlayer) {
+        currentPlayer = existingPlayer;
+      } else {
+        if (allPlayers.length >= 999) {
+          showToast('تم الوصول للحد الأقصى من اللاعبين!', 'error');
+          return;
+        }
+        
+        const result = await window.dataSdk.create({
+          player_name: playerName,
+          total_score: 0,
+          current_level: 1,
+          completed_games: '',
+          achievements: '',
+          created_at: new Date().toISOString()
+        });
+        
+        if (!result.isOk) {
+          showToast('حدث خطأ في حفظ البيانات', 'error');
+          return;
+        }
+      }
+      
+      showScreen('main-menu');
+      updatePlayerDisplay();
+    }
+    
+    function showScreen(screenId) {
+      ['welcome-screen', 'main-menu', 'game-screen', 'result-screen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+    
+    function showWelcome() {
+      currentPlayer = null;
+      document.getElementById('player-name-input').value = '';
+      showScreen('welcome-screen');
+    }
+    
+    function backToMenu() {
+      currentGame = null;
+      showScreen('main-menu');
+    }
+    
+    function openGame(gameId) {
+      currentGame = gameId;
+      gameState = {
+        currentQuestion: 0,
+        score: 0,
+        correctAnswers: 0,
+        totalQuestions: gamesData[gameId].questions.length
+      };
+      
+      showScreen('game-screen');
+      loadQuestion();
+    }
+    
+    function loadQuestion() {
+      const game = gamesData[currentGame];
+      const question = game.questions[gameState.currentQuestion];
+      
+      document.getElementById('question-number').textContent = 
+        `${gameState.currentQuestion + 1}/${gameState.totalQuestions}`;
+      document.getElementById('game-score').textContent = gameState.score;
+      
+      const progress = ((gameState.currentQuestion) / gameState.totalQuestions) * 100;
+      document.getElementById('progress-bar').style.width = `${progress}%`;
+      
+      const content = document.getElementById('game-content');
+      
+      if (question.type === 'mcq' || question.type === 'scenario') {
+        content.innerHTML = `
+          <div class="text-center mb-6">
+            <span class="inline-block px-4 py-1 bg-purple-500/30 rounded-full text-sm mb-4">
+              ${question.type === 'scenario' ? '🔍 سيناريو' : '❓ سؤال'}
+            </span>
+            <h3 class="text-xl font-bold">${question.question}</h3>
+          </div>
+          <div class="space-y-3" id="options-container">
+            ${question.options.map((opt, i) => `
+              <button onclick="checkAnswer(${i})" 
+                      class="option-btn w-full text-right px-6 py-4 bg-white/10 hover:bg-white/20 rounded-xl border border-white/20 transition-all">
+                <span class="inline-block w-8 h-8 bg-purple-500/30 rounded-full text-center leading-8 ml-3">
+                  ${['أ', 'ب', 'ج', 'د'][i]}
+                </span>
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="feedback" class="hidden mt-6 p-4 rounded-xl"></div>
+        `;
+      } else if (question.type === 'classify') {
+        renderClassifyGame(question);
+      }
+    }
+    
+    function renderClassifyGame(question) {
+      const content = document.getElementById('game-content');
+      content.innerHTML = `
+        <div class="text-center mb-6">
+          <span class="inline-block px-4 py-1 bg-green-500/30 rounded-full text-sm mb-4">📊 فرز وتصنيف</span>
+          <h3 class="text-xl font-bold">${question.question}</h3>
+          <p class="text-purple-300 text-sm mt-2">اسحب العناصر إلى الفئة الصحيحة</p>
+        </div>
+        
+        <div id="items-container" class="flex flex-wrap justify-center gap-3 mb-6">
+          ${question.items.map((item, i) => `
+            <div class="drag-item px-4 py-2 bg-white/20 rounded-lg cursor-grab" 
+                 draggable="true" 
+                 data-index="${i}"
+                 data-category="${item.category}"
+                 ondragstart="dragStart(event)"
+                 ondragend="dragEnd(event)">
+              ${item.text}
+            </div>
+          `).join('')}
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${question.categories.map(cat => `
+            <div class="drop-zone p-4 rounded-xl border-2 border-dashed border-${cat.color}-400/50 bg-${cat.color}-500/10"
+                 data-category="${cat.id}"
+                 ondragover="dragOver(event)"
+                 ondragleave="dragLeave(event)"
+                 ondrop="drop(event)">
+              <h4 class="text-center font-bold mb-3 text-${cat.color}-400">${cat.name}</h4>
+              <div class="dropped-items space-y-2 min-h-16"></div>
+            </div>
+          `).join('')}
+        </div>
+        
+        <div class="text-center mt-6">
+          <button onclick="checkClassification()" 
+                  class="px-8 py-3 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl font-bold hover:from-green-400 hover:to-emerald-500 transition-all">
+            ✓ تحقق من إجاباتي
+          </button>
+        </div>
+      `;
+    }
+    
+    let draggedItem = null;
+    
+    function dragStart(e) {
+      draggedItem = e.target;
+      e.target.style.opacity = '0.5';
+    }
+    
+    function dragEnd(e) {
+      e.target.style.opacity = '1';
+      draggedItem = null;
+    }
+    
+    function dragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+    
+    function dragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+    
+    function drop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      
+      if (draggedItem) {
+        const droppedItems = e.currentTarget.querySelector('.dropped-items');
+        const clone = draggedItem.cloneNode(true);
+        clone.classList.remove('cursor-grab');
+        clone.classList.add('cursor-pointer');
+        clone.setAttribute('onclick', 'removeDroppedItem(this)');
+        clone.removeAttribute('draggable');
+        droppedItems.appendChild(clone);
+        draggedItem.remove();
+      }
+    }
+    
+    function removeDroppedItem(item) {
+      const container = document.getElementById('items-container');
+      const restored = item.cloneNode(true);
+      restored.classList.add('cursor-grab');
+      restored.classList.remove('cursor-pointer');
+      restored.setAttribute('draggable', 'true');
+      restored.setAttribute('ondragstart', 'dragStart(event)');
+      restored.setAttribute('ondragend', 'dragEnd(event)');
+      restored.removeAttribute('onclick');
+      container.appendChild(restored);
+      item.remove();
+    }
+    
+    function checkClassification() {
+      const dropZones = document.querySelectorAll('.drop-zone');
+      let correct = 0;
+      let total = 0;
+      
+      dropZones.forEach(zone => {
+        const category = zone.dataset.category;
+        const items = zone.querySelectorAll('.drag-item');
+        
+        items.forEach(item => {
+          total++;
+          if (item.dataset.category === category) {
+            correct++;
+            item.classList.add('bg-green-500/50', 'border', 'border-green-400');
+          } else {
+            item.classList.add('bg-red-500/50', 'border', 'border-red-400');
+          }
+        });
+      });
+      
+      const remaining = document.getElementById('items-container').children.length;
+      total += remaining;
+      
+      const scorePercent = total > 0 ? (correct / total) : 0;
+      const earnedPoints = Math.round(scorePercent * 30);
+      gameState.score += earnedPoints;
+      gameState.correctAnswers += correct;
+      
+      setTimeout(() => {
+        if (gameState.currentQuestion < gameState.totalQuestions - 1) {
+          gameState.currentQuestion++;
+          loadQuestion();
+        } else {
+          showResults();
+        }
+      }, 2000);
+    }
+    
+    function checkAnswer(selected) {
+      const game = gamesData[currentGame];
+      const question = game.questions[gameState.currentQuestion];
+      const buttons = document.querySelectorAll('.option-btn');
+      const feedback = document.getElementById('feedback');
+      
+      buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === question.correct) {
+          btn.classList.add('bg-green-500/50', 'border-green-400');
+        } else if (i === selected && selected !== question.correct) {
+          btn.classList.add('bg-red-500/50', 'border-red-400', 'shake');
+        }
+      });
+      
+      const isCorrect = selected === question.correct;
+      
+      if (isCorrect) {
+        gameState.score += 20;
+        gameState.correctAnswers++;
+        feedback.className = 'mt-6 p-4 rounded-xl bg-green-500/20 border border-green-400';
+        feedback.innerHTML = `
+          <p class="font-bold text-green-400">✓ إجابة صحيحة! +20 نقطة</p>
+          <p class="text-sm mt-2">${question.explanation}</p>
+        `;
+      } else {
+        feedback.className = 'mt-6 p-4 rounded-xl bg-red-500/20 border border-red-400';
+        feedback.innerHTML = `
+          <p class="font-bold text-red-400">✗ إجابة خاطئة</p>
+          <p class="text-sm mt-2">${question.explanation}</p>
+        `;
+      }
+      
+      feedback.classList.remove('hidden');
+      document.getElementById('game-score').textContent = gameState.score;
+      
+      setTimeout(() => {
+        if (gameState.currentQuestion < gameState.totalQuestions - 1) {
+          gameState.currentQuestion++;
+          loadQuestion();
+        } else {
+          showResults();
+        }
+      }, 2500);
+    }
+    
+    async function showResults() {
+      const game = gamesData[currentGame];
+      const percentage = (gameState.correctAnswers / gameState.totalQuestions) * 100;
+      
+      let emoji, title, message;
+      if (percentage >= 80) {
+        emoji = '🏆';
+        title = 'ممتاز!';
+        message = 'أداء رائع! أنت خبير في علم البيانات!';
+        createConfetti();
+      } else if (percentage >= 60) {
+        emoji = '🎉';
+        title = 'أحسنت!';
+        message = 'أداء جيد! استمر في التعلم!';
+      } else if (percentage >= 40) {
+        emoji = '💪';
+        title = 'لا بأس!';
+        message = 'حاول مرة أخرى لتحسين نتيجتك!';
+      } else {
+        emoji = '📚';
+        title = 'تحتاج للمراجعة';
+        message = 'راجع المحتوى وحاول مرة أخرى!';
+      }
+      
+      document.getElementById('result-emoji').textContent = emoji;
+      document.getElementById('result-title').textContent = title;
+      document.getElementById('result-message').textContent = message;
+      document.getElementById('earned-points').textContent = gameState.score;
+      document.getElementById('correct-answers').textContent = 
+        `${gameState.correctAnswers}/${gameState.totalQuestions}`;
+      
+      // تحديث بيانات اللاعب
+      if (currentPlayer && currentPlayer.__backendId) {
+        const newTotalScore = (currentPlayer.total_score || 0) + gameState.score;
+        const completedGames = currentPlayer.completed_games || '';
+        const newCompleted = completedGames.includes(currentGame) 
+          ? completedGames 
+          : `${completedGames},${currentGame}`;
+        
+        let achievements = currentPlayer.achievements || '';
+        const achievementDiv = document.getElementById('achievement-unlocked');
+        
+        // التحقق من الإنجازات
+        if (percentage === 100 && !achievements.includes('perfect')) {
+          achievements += ',perfect';
+          document.getElementById('achievement-name').textContent = 'إجابات مثالية!';
+          achievementDiv.classList.remove('hidden');
+        } else if (newTotalScore >= 500 && !achievements.includes('500pts')) {
+          achievements += ',500pts';
+          document.getElementById('achievement-name').textContent = '500 نقطة!';
+          achievementDiv.classList.remove('hidden');
+        } else {
+          achievementDiv.classList.add('hidden');
+        }
+        
+        const newLevel = Math.floor(newTotalScore / 200) + 1;
+        
+        await window.dataSdk.update({
+          ...currentPlayer,
+          total_score: newTotalScore,
+          current_level: newLevel,
+          completed_games: newCompleted,
+          achievements: achievements
+        });
+      }
+      
+      showScreen('result-screen');
+    }
+    
+    function retryGame() {
+      if (currentGame) {
+        openGame(currentGame);
+      }
+    }
+    
+    function createConfetti() {
+      const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+      for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + 'vw';
+        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = Math.random() * 2 + 's';
+        document.body.appendChild(confetti);
+        
+        setTimeout(() => confetti.remove(), 5000);
+      }
+    }
+    
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      toast.className = `fixed top-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-xl z-50 ${
+        type === 'error' ? 'bg-red-500' : 'bg-green-500'
+      }`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => toast.remove(), 3000);
+    }
+    
+    // بدء التطبيق
+    initApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c7467d3f756e193',t:'MTc2OTk3OTkxMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
